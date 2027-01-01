@@ -91,19 +91,6 @@ cargo run --release -- -c
 
 The `--` separates Cargo's flags from the program's flags.
 
-## Quick start
-
-Once installed, run:
-
-```powershell
-ascii                    # open the full-screen ASCII UI
-ascii -s                 # print the compact ASCII table
-ascii -c                 # convert text to decimal codes
-ascii -c -x              # convert text to 0x-prefixed hexadecimal codes
-ascii -c -b              # convert text to 8-bit binary codes
-ascii --help             # show help
-```
-
 ## Usage
 
 ```text
