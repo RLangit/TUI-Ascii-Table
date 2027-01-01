@@ -6,9 +6,94 @@ On an interactive terminal, running `ascii` opens a full-screen UI with a search
 
 It is written in Rust with Ratatui and Crossterm.
 
+## Installation
+
+You can either download a pre-built Windows executable or build from source on Windows, macOS, or Linux.
+
+### Option 1: Download a pre-built binary (Windows)
+
+Pre-built Windows executables are published on the [Releases page](https://github.com/RLangit/TUI-Ascii-Table/releases/latest).
+
+1. Open the [latest release](https://github.com/RLangit/TUI-Ascii-Table/releases/latest) and download `ascii.exe` from the **Assets** section.
+2. Run it directly from the download folder:
+   ```powershell
+   .\ascii.exe
+   ```
+3. To run it from anywhere, put `ascii.exe` on your `PATH`. For example, in PowerShell:
+   ```powershell
+   New-Item -ItemType Directory -Force "$env:USERPROFILE\bin" | Out-Null
+   Copy-Item .\ascii.exe "$env:USERPROFILE\bin\ascii.exe"
+   ```
+   Then add `%USERPROFILE%\bin` to your user `PATH` and open a new terminal:
+   ```powershell
+   $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+   [Environment]::SetEnvironmentVariable("Path", "$userPath;$env:USERPROFILE\bin", "User")
+   ```
+   Check that it works:
+   ```powershell
+   ascii --help
+   ```
+
+If no pre-built binary is available for your platform, use the build-from-source instructions below.
+
+### Option 2: Build from source
+
+You need a recent stable [Rust toolchain](https://rustup.rs/) (the project uses Rust edition 2024) and a working C linker.
+
+- **Windows:** install the MSVC C++ build tools (for example, Visual Studio Build Tools with the "Desktop development with C++" workload) or use a GNU Rust toolchain.
+- **macOS:** install the Xcode Command Line Tools.
+- **Linux:** install a C compiler such as `gcc` or `clang`.
+
+Clone the repository, build the release binary, and run it:
+
+```sh
+git clone https://github.com/RLangit/TUI-Ascii-Table.git
+cd TUI-Ascii-Table
+cargo build --release
+```
+
+The executable is written to `target/release/ascii.exe` on Windows and `target/release/ascii` on macOS and Linux. You can run it straight from there:
+
+```powershell
+.\target\release\ascii.exe
+```
+
+```sh
+./target/release/ascii
+```
+
+To install it into Cargo's binary directory (which is already on your `PATH` when using `rustup`):
+
+```sh
+cargo install --path .
+```
+
+Then run `ascii` from any folder.
+
+If you prefer to copy the binary manually, put it in a directory on your `PATH`:
+
+```powershell
+New-Item -ItemType Directory -Force "$env:USERPROFILE\bin" | Out-Null
+Copy-Item .\target\release\ascii.exe "$env:USERPROFILE\bin\ascii.exe"
+```
+
+```sh
+install -Dm755 target/release/ascii ~/.local/bin/ascii
+```
+
+You can also try the program without installing it:
+
+```sh
+cargo run --release
+cargo run --release -- -s
+cargo run --release -- -c
+```
+
+The `--` separates Cargo's flags from the program's flags.
+
 ## Quick start
 
-The tool is installed as `ascii` in `%USERPROFILE%\.local\bin\ascii.exe`, which is already on your PATH. Run it from any folder:
+Once installed, run:
 
 ```powershell
 ascii                    # open the full-screen ASCII UI
@@ -18,41 +103,6 @@ ascii -c -x              # convert text to 0x-prefixed hexadecimal codes
 ascii -c -b              # convert text to 8-bit binary codes
 ascii --help             # show help
 ```
-
-A copy of the executable is also kept in this project as `.\ascii.exe`.
-
-To update the installed command after rebuilding, copy the new executable over it:
-
-```powershell
-Copy-Item .\ascii.exe "$env:USERPROFILE\.local\bin\ascii.exe" -Force
-```
-
-## Build
-
-The UI dependencies include build scripts and procedural macros, so building them needs a working host linker. On this machine the default MSVC Rust toolchain has no `link.exe`, so use the GNU-hosted Rust toolchain and its GNU target:
-
-```powershell
-rustup toolchain install stable-x86_64-pc-windows-gnu --component rustfmt --component clippy
-cargo +stable-x86_64-pc-windows-gnu build --release --target x86_64-pc-windows-gnu
-Copy-Item .\target\x86_64-pc-windows-gnu\release\ascii.exe .\ascii.exe -Force
-Copy-Item .\ascii.exe "$env:USERPROFILE\.local\bin\ascii.exe" -Force
-```
-
-If your default Rust toolchain already has a working linker (for example Visual Studio's C++ build tools or a GNU toolchain), the shorter commands work too:
-
-```powershell
-cargo build --release
-```
-
-To run through Cargo on this machine:
-
-```powershell
-cargo +stable-x86_64-pc-windows-gnu run --target x86_64-pc-windows-gnu
-cargo +stable-x86_64-pc-windows-gnu run --target x86_64-pc-windows-gnu -- -s
-cargo +stable-x86_64-pc-windows-gnu run --target x86_64-pc-windows-gnu -- -c
-```
-
-The `--` separates Cargo's flags from the program's flags.
 
 ## Usage
 
@@ -83,7 +133,7 @@ ascii -scx                # same as ascii -c -x
 ascii -scb                # same as ascii -c -b
 ```
 
-`-x` is **hexadecimal mode** (its long form is still `--hexa`), and `-b` is **binary mode**. They cannot be used together. Use `--help` for help; `-h` is not a flag and is rejected as an unknown option.
+`-x` is **hexadecimal mode** (its long form is `--hexa`), and `-b` is **binary mode**. They cannot be used together. Use `--help` for help; `-h` is not a flag and is rejected as an unknown option.
 
 With no flags, `ascii` checks whether input and output are interactive terminals:
 
@@ -94,7 +144,7 @@ With no flags, `ascii` checks whether input and output are interactive terminals
 
 ## Full-screen UI
 
-Run `ascii` in a terminal at least 80 columns wide and 24 rows tall. The UI uses the alternate screen, restores the terminal on exit or panic, and redraws when the window is resized.
+Run `ascii` in a terminal at least 80 columns wide and 24 rows tall. On Windows, Windows Terminal or a modern PowerShell console is recommended. The UI uses the alternate screen, restores the terminal on exit or panic, and redraws when the window is resized.
 
 There are two focused views. `Tab` (or `Shift+Tab`) switches between them. `Ctrl+C` quits from either view.
 
@@ -298,14 +348,18 @@ Because prompts go to stderr, conversion also works with piped input:
 
 ## Development
 
-On this machine, use the GNU-hosted toolchain:
+Clone the repository and run the checks with a standard Rust toolchain:
 
-```powershell
-cargo +stable-x86_64-pc-windows-gnu test --target x86_64-pc-windows-gnu
-cargo +stable-x86_64-pc-windows-gnu fmt --all --check
-cargo +stable-x86_64-pc-windows-gnu clippy --target x86_64-pc-windows-gnu --all-targets -- -D warnings
+```sh
+cargo test
+cargo fmt --all --check
+cargo clippy --all-targets -- -D warnings
 ```
 
-Omit `+stable-x86_64-pc-windows-gnu` and `--target x86_64-pc-windows-gnu` if your default Rust toolchain has a working linker.
+Build an optimized executable with:
+
+```sh
+cargo build --release
+```
 
 Tests cover argument parsing, all 128 table rows, decimal, hexadecimal, and binary conversion, whitespace handling, rejected non-ASCII input, UI state and editing keys, vim-style `gg` / `G` jumps, both views rendered through Ratatui's test backend at 80×24, scrolling and long output, and the compiled executable's output and exit codes.
